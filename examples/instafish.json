@@ -1,0 +1,14 @@
+{
+    "id": "instafish",
+    "title": "Instagram (web)",
+    "url": "https://www.instagram.com/",
+    "ua": "mobile",
+    "domains": [
+        "instagram.com",
+        "cdninstagram.com",
+        "facebook.com",
+        "fbcdn.net",
+        "fbsbx.com"
+    ],
+    "color": "#D62976"
+}
