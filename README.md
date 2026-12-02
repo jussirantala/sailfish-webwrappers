@@ -59,6 +59,7 @@ an RPM spec), e.g. to build the RPM elsewhere with
 | `version`, `summary` | Package version (default `1.0.0`) and description. |
 | `permissions` | [Sailjail](https://docs.sailfishos.org/Develop/Apps/Sandboxing/) permissions. Default: `Internet`, `WebView`, `Audio`, `Pictures`, `Videos`, `Downloads`. Add e.g. `Camera`, `Microphone` if the site needs them. |
 | `sandbox` | `false` to run without Sailjail. |
+| `prefs` | Extra Gecko prefs, e.g. `{"media.autoplay.default": 5}`. Merged over the built-in defaults (see below); set one to `null` to keep the engine's own value. Float prefs are written as strings. |
 
 If your sign-in goes through another domain (company SSO, Okta, …), add it to `domains`,
 otherwise the login page opens in the browser.
@@ -70,6 +71,20 @@ keeps listed domains inside the app and hands other links to the browser. A fram
 injects [`common/polyfills.js`](common/polyfills.js) into every page before the site's own
 scripts run, filling in JavaScript features the engine lacks (currently `Intl.Segmenter`,
 which some chat apps need).
+
+### Scrolling defaults
+
+Every wrapper sets two Gecko prefs that the Sailfish engine ships with slow values:
+
+- `apz.content_response_timeout` = `100` (Sailfish: 600 ms). Before scrolling, Gecko asks the
+  page whether it wants to cancel the touch. On script-heavy sites the page's main thread is
+  busy, so the scroll froze for up to 0.6 s at touch-down.
+- `layout.css.touch_action.enabled` = `true` (Sailfish: off). Lets pages declare in CSS that
+  they don't block scrolling, so Gecko can skip that wait.
+
+Measured on Instagram (90 Hz phone, scripted flings): new frames in the first half-second of
+a fling went from ~50% to ~86% of vsyncs, and the 0.5-0.6 s freezes at touch-down went away.
+Drag (finger still down) is unchanged: touch moves still pass through the page's main thread.
 
 ## Limitations
 

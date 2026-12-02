@@ -16,6 +16,8 @@
 //   summary     one-line package description
 //   permissions Sailjail permissions (default Internet, WebView, Audio, Pictures, Videos, Downloads)
 //   sandbox     false to run without Sailjail                      (default true)
+//   prefs       extra Gecko prefs { "name": value }, merged over DEFAULT_PREFS;
+//               set a default to null to leave the engine's own value
 //
 // SPDX-License-Identifier: MIT
 'use strict';
@@ -32,6 +34,14 @@ const UAS = {
 const SSO = ['accounts.google.com', 'appleid.apple.com', 'login.microsoftonline.com', 'login.live.com'];
 const DEFAULT_PERMISSIONS = ['Internet', 'WebView', 'Audio', 'Pictures', 'Videos', 'Downloads'];
 const ICON_SIZES = [86, 108, 128, 172];
+// Gecko prefs set at startup. Sailfish ships apz.content_response_timeout = 600 ms and
+// touch-action support off, so on script-heavy sites a scroll can freeze for up to 0.6 s
+// at touch-down while async scrolling waits for the page's busy main thread. Measured on
+// Instagram: early-fling frame rate went from ~50% to ~86% of vsyncs with these values.
+const DEFAULT_PREFS = {
+    'apz.content_response_timeout': 100,
+    'layout.css.touch_action.enabled': true,
+};
 
 function die(msg) { console.error('make-wrapper: ' + msg); process.exit(1); }
 
@@ -62,6 +72,15 @@ const version = cfg.version || '1.0.0';
 const summary = cfg.summary || cfg.title + ' as a Sailfish OS app (unofficial web wrapper)';
 const permissions = cfg.permissions || DEFAULT_PERMISSIONS;
 const oneLine = v => String(v).replace(/[\r\n]+/g, ' ');
+if (cfg.prefs !== undefined && (typeof cfg.prefs !== 'object' || Array.isArray(cfg.prefs) || cfg.prefs === null))
+    die('"prefs" must be an object of { "pref.name": value }');
+const prefs = Object.assign({}, DEFAULT_PREFS, cfg.prefs || {});
+for (const [k, v] of Object.entries(prefs)) {
+    if (v === null) delete prefs[k];
+    else if (!['string', 'number', 'boolean'].includes(typeof v)) die('pref "' + k + '" must be a string, number or boolean');
+    else if (typeof v === 'number' && !Number.isInteger(v)) die('pref "' + k + '": Gecko float prefs are strings, write "' + v + '"');
+}
+const prefType = v => 'WebEngineSettings.' + (typeof v === 'boolean' ? 'BoolPref' : typeof v === 'number' ? 'IntPref' : 'StringPref');
 
 function write(p, s) { fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, s); }
 
@@ -129,6 +148,7 @@ WebViewPage {
 
     Component.onCompleted: {
         WebEngineSettings.setPreference("general.useragent.override", userAgent)
+${Object.entries(prefs).map(([k, v]) => `        WebEngineSettings.setPreference(${JSON.stringify(k)}, ${JSON.stringify(v)}, ${prefType(v)})`).join('\n')}
     }
 }
 `);
