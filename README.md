@@ -9,7 +9,7 @@ The app is a full-screen [Sailfish WebView](https://github.com/sailfishos/sailfi
 logged in and it stays separate from your browser.
 
 > **Unofficial.** These are not affiliated with or endorsed by Instagram/Meta, Slack,
-> tastytrade or anyone else. They only show the public website. Icons are plain
+> tastytrade, Interactive Brokers or anyone else. They only show the public website. Icons are plain
 > coloured circles, not the services' logos.
 
 ## Examples
@@ -18,6 +18,7 @@ logged in and it stays separate from your browser.
 |---|---|---|
 | [`examples/instafish.json`](examples/instafish.json) | Instagram | Mobile site. Works well. |
 | [`examples/tastyfish.json`](examples/tastyfish.json) | tastytrade | Desktop site. |
+| [`examples/ibkrweb.json`](examples/ibkrweb.json) | Interactive Brokers | Client Portal, mobile site. Login works with IBKR Mobile approval. IBKR allows one session per username, so logging in here logs out other IBKR web/API sessions. |
 | [`examples/slackfish.json`](examples/slackfish.json) | Slack | Desktop client; slow and heavy on a phone, and Slack is dropping support for Gecko 115 (see below). Prefer the Android app if you have App Support. |
 
 ## Build and install (on the phone)
