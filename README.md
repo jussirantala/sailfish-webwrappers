@@ -60,6 +60,7 @@ an RPM spec), e.g. to build the RPM elsewhere with
 | `permissions` | [Sailjail](https://docs.sailfishos.org/Develop/Apps/Sandboxing/) permissions. Default: `Internet`, `WebView`, `Audio`, `Pictures`, `Videos`, `Downloads`. Add e.g. `Camera`, `Microphone` if the site needs them. |
 | `sandbox` | `false` to run without Sailjail. |
 | `prefs` | Extra Gecko prefs, e.g. `{"media.autoplay.default": 5}`. Merged over the built-in defaults (see below); set one to `null` to keep the engine's own value. Float prefs are written as strings. |
+| `zoom` | Page zoom, e.g. `1.25` for 125% (default `1`). Scales the whole page, like browser zoom. |
 
 If your sign-in goes through another domain (company SSO, Okta, …), add it to `domains`,
 otherwise the login page opens in the browser.

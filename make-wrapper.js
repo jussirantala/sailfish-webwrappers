@@ -18,6 +18,7 @@
 //   sandbox     false to run without Sailjail                      (default true)
 //   prefs       extra Gecko prefs { "name": value }, merged over DEFAULT_PREFS;
 //               set a default to null to leave the engine's own value
+//   zoom        page zoom, e.g. 1.25 for 125%                       (default 1)
 //
 // SPDX-License-Identifier: MIT
 'use strict';
@@ -84,6 +85,8 @@ for (const [k, v] of Object.entries(prefs)) {
     else if (!['string', 'number', 'boolean'].includes(typeof v)) die('pref "' + k + '" must be a string, number or boolean');
     else if (typeof v === 'number' && !Number.isInteger(v)) die('pref "' + k + '": Gecko float prefs are strings, write "' + v + '"');
 }
+const zoom = cfg.zoom === undefined ? 1 : cfg.zoom;
+if (typeof zoom !== 'number' || !(zoom >= 0.5 && zoom <= 3)) die('"zoom" must be a number between 0.5 and 3');
 const prefType = v => 'WebEngineSettings.' + (typeof v === 'boolean' ? 'BoolPref' : typeof v === 'number' ? 'IntPref' : 'StringPref');
 
 function write(p, s) { fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, s); }
@@ -128,6 +131,16 @@ WebViewPage {
         }
         return false
     }
+    // The engine's default pixel ratio, same rule as sailfish-components-webview
+    // (lib/webenginesettings.cpp). WebEngineSettings.pixelRatio can't be read for this:
+    // it is saved in the profile (layout.css.devPixelsPerPx) and is not loaded yet here.
+    function defaultPixelRatio() {
+        var whole = function(r) { return (Screen.width / r) % 1 === 0 && (Screen.height / r) % 1 === 0 }
+        var r = Math.round(1.5 * Theme.pixelRatio / 0.5) * 0.5
+        if (r >= 2.0 && !whole(r)) { if (whole(Math.floor(r))) r = Math.floor(r) }
+        else if (Screen.width >= 1080) r = Math.round(r)
+        return r
+    }
     function goHome() { webView.load(appWindow.homeUrl) }
     function reload() { webView.reload() }
 
@@ -153,6 +166,8 @@ WebViewPage {
     Component.onCompleted: {
         WebEngineSettings.setPreference("general.useragent.override", userAgent)
 ${Object.entries(prefs).map(([k, v]) => `        WebEngineSettings.setPreference(${JSON.stringify(k)}, ${JSON.stringify(v)}, ${prefType(v)})`).join('\n')}
+        // Page zoom. Set every start (also at zoom 1) so a value saved in the profile is replaced.
+        WebEngineSettings.pixelRatio = defaultPixelRatio() * ${zoom}
     }
 }
 `);
