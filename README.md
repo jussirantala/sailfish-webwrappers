@@ -8,8 +8,8 @@ The app is a full-screen [Sailfish WebView](https://github.com/sailfishos/sailfi
 (the Gecko engine the Sailfish browser uses) with its own cookie store, so you stay
 logged in and it stays separate from your browser.
 
-> **Unofficial.** These are not affiliated with or endorsed by Instagram/Meta, Slack,
-> tastytrade, Interactive Brokers or anyone else. They only show the public website. Icons are plain
+> **Unofficial.** These are not affiliated with or endorsed by Instagram/Meta,
+> Interactive Brokers or anyone else. They only show the public website. Icons are plain
 > coloured circles, not the services' logos.
 
 ## Examples
@@ -17,9 +17,7 @@ logged in and it stays separate from your browser.
 | Config | Site | Notes |
 |---|---|---|
 | [`examples/instafish.json`](examples/instafish.json) | Instagram | Mobile site. Works well. |
-| [`examples/tastyfish.json`](examples/tastyfish.json) | tastytrade | Desktop site. |
 | [`examples/ibkrweb.json`](examples/ibkrweb.json) | Interactive Brokers | Client Portal, mobile site. Login works with IBKR Mobile approval. IBKR allows one session per username, so logging in here logs out other IBKR web/API sessions. |
-| [`examples/slackfish.json`](examples/slackfish.json) | Slack | Desktop client; slow and heavy on a phone, and Slack is dropping support for Gecko 115 (see below). Prefer the Android app if you have App Support. |
 
 ## Build and install (on the phone)
 
@@ -71,13 +69,13 @@ otherwise the login page opens in the browser.
 keeps listed domains inside the app and hands other links to the browser. A frame script
 injects [`common/polyfills.js`](common/polyfills.js) into every page before the site's own
 scripts run, filling in JavaScript features the engine lacks (currently `Intl.Segmenter`,
-which Slack needs).
+which some chat apps need).
 
 ## Limitations
 
 - Sailfish OS 5.x ships **Gecko 115** (Firefox ESR 115). The wrapper reports a newer Firefox
   version, but sites that test for features can still refuse it, and more will over time.
-  Slack, for example, shows an end-of-support warning. Polyfills help only for missing
+  Some sites show an end-of-support warning. Polyfills help only for missing
   JavaScript APIs.
 - No push notifications: the site only runs while the app is open.
 - Heavy desktop web apps are slow on a phone.
