@@ -74,13 +74,18 @@ which some chat apps need).
 
 ### Scrolling defaults
 
-Every wrapper sets two Gecko prefs that the Sailfish engine ships with slow values:
+Every wrapper sets Gecko prefs that the Sailfish engine ships with slow values:
 
 - `apz.content_response_timeout` = `100` (Sailfish: 600 ms). Before scrolling, Gecko asks the
   page whether it wants to cancel the touch. On script-heavy sites the page's main thread is
   busy, so the scroll froze for up to 0.6 s at touch-down.
 - `layout.css.touch_action.enabled` = `true` (Sailfish: off). Lets pages declare in CSS that
   they don't block scrolling, so Gecko can skip that wait.
+
+- `apz.y_skate_size_multiplier` / `apz.y_stationary_size_multiplier` = `3.0` (Sailfish: 1.5 /
+  1.8). How far beyond the screen Gecko paints. With the small area, fast flings outran
+  painting and showed black blocks; on Instagram, screenshots taken mid-fling went from up to
+  fully black to at most a thin strip.
 
 Measured on Instagram (90 Hz phone, scripted flings): new frames in the first half-second of
 a fling went from ~50% to ~86% of vsyncs, and the 0.5-0.6 s freezes at touch-down went away.

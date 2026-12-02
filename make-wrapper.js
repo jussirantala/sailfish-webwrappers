@@ -38,9 +38,13 @@ const ICON_SIZES = [86, 108, 128, 172];
 // touch-action support off, so on script-heavy sites a scroll can freeze for up to 0.6 s
 // at touch-down while async scrolling waits for the page's busy main thread. Measured on
 // Instagram: early-fling frame rate went from ~50% to ~86% of vsyncs with these values.
+// Sailfish also pre-paints only 1.5x (scrolling) / 1.8x (still) the screen height, so fast
+// flings outran painting and showed black areas; 3x removed nearly all of them on Instagram.
 const DEFAULT_PREFS = {
     'apz.content_response_timeout': 100,
     'layout.css.touch_action.enabled': true,
+    'apz.y_skate_size_multiplier': '3.0',
+    'apz.y_stationary_size_multiplier': '3.0',
 };
 
 function die(msg) { console.error('make-wrapper: ' + msg); process.exit(1); }
