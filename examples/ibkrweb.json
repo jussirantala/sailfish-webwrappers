@@ -1,0 +1,20 @@
+{
+    "id": "ibkrweb",
+    "title": "IBKR (web)",
+    "url": "https://www.interactivebrokers.com/portal/",
+    "ua": "mobile",
+    "domains": [
+        "interactivebrokers.com",
+        "interactivebrokers.ie",
+        "interactivebrokers.eu",
+        "interactivebrokers.co.uk",
+        "interactivebrokers.ca",
+        "interactivebrokers.com.au",
+        "interactivebrokers.com.hk",
+        "interactivebrokers.co.in",
+        "interactivebrokers.co.jp",
+        "ibkr.com"
+    ],
+    "color": "#D81222",
+    "summary": "Interactive Brokers web portal (Client Portal) as a Sailfish app"
+}
