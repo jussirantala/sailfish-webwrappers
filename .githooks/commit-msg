@@ -1,0 +1,24 @@
+#!/bin/sh
+# Rejects a commit whose subject line is not a Conventional Commit
+# (https://www.conventionalcommits.org/), e.g. "fix(client): retry on 503".
+# Git's own merge/revert messages and fixup!/squash!/amend! commits pass.
+# Install once per clone:  git config core.hooksPath .githooks
+# Skip in an emergency with:  git commit --no-verify
+subject=$(grep -v '^#' "$1" | grep -v '^[[:space:]]*$' | head -n 1)
+
+case $subject in
+    'Merge '* | 'Revert "'* | 'fixup! '* | 'squash! '* | 'amend! '*) exit 0 ;;
+esac
+
+if printf '%s\n' "$subject" \
+    | grep -Eq '^(feat|fix|docs|test|refactor|perf|build|ci|chore|revert)(\([a-z0-9._/-]+\))?!?: .+'; then
+    exit 0
+fi
+
+{
+    echo "commit-msg: subject is not a Conventional Commit:"
+    echo "    $subject"
+    echo "Use <type>(<optional scope>): <summary>, e.g. 'fix(client): retry on 503'."
+    echo "Types: feat fix docs test refactor perf build ci chore revert; '!' marks a breaking change."
+} >&2
+exit 1
