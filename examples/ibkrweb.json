@@ -16,7 +16,7 @@
         "ibkr.com"
     ],
     "color": "#D81222",
-    "keepalive": 15,
+    "keepalive": 20,
     "version": "1.3.0",
     "summary": "Interactive Brokers web portal (Client Portal) as a Sailfish app"
 }
