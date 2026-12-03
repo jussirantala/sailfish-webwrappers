@@ -75,7 +75,8 @@ if (!/^https?:\/\//.test(cfg.url)) die('"url" must start with http:// or https:/
 const app = 'harbour-' + cfg.id;
 const out = path.resolve(outArg || path.join('build', cfg.id));
 const ua = UAS[cfg.ua || 'mobile'] || cfg.ua;
-const domains = cfg.domains.concat(SSO);
+// isInternal() lowercases the host, so the domains must be lowercase too.
+const domains = cfg.domains.map(d => String(d).toLowerCase()).concat(SSO);
 const version = cfg.version || '1.0.0';
 const summary = cfg.summary || cfg.title + ' as a Sailfish OS app (unofficial web wrapper)';
 const permissions = cfg.permissions || DEFAULT_PERMISSIONS;

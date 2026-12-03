@@ -248,6 +248,12 @@ test('isInternal keeps listed domains, subdomains and SSO pages inside the app',
     assert.equal(isInternal('https://google.com/'), false);
 });
 
+test('domains match case-insensitively', () => {
+    const isInternal = loadIsInternal(generate(withConfig({ domains: ['Example.COM'] })).read('qml/pages/WebPage.qml'));
+    assert.equal(isInternal('https://www.example.com/'), true);
+    assert.equal(isInternal('https://EXAMPLE.com/'), true);
+});
+
 // ---- icon ----
 
 function parsePng(buf) {
