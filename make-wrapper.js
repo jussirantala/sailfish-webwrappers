@@ -20,7 +20,7 @@
 //               set a default to null to leave the engine's own value
 //   zoom        page zoom, e.g. 1.25 for 125%                       (default 1)
 //
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -279,7 +279,7 @@ Name:       ${app}
 Version:    ${version}
 Release:    1
 Summary:    ${oneLine(summary)}
-License:    MIT
+License:    PolyForm-Noncommercial-1.0.0
 BuildArch:  noarch
 Requires:   libsailfishapp-launcher
 Requires:   sailfishsilica-qt5

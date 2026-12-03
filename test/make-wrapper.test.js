@@ -153,6 +153,7 @@ test('default Gecko prefs are set with their types', () => {
 test('spec installs the QML, desktop file and every icon size', () => {
     const spec = generate(MINIMAL).read('rpm/harbour-mysite.spec');
     assert.match(spec, /^BuildArch: +noarch$/m);
+    assert.match(spec, /^License: +PolyForm-Noncommercial-1\.0\.0$/m);
     assert.match(spec, /^for s in 86 108 128 172; do$/m);
     for (const s of ICON_SIZES)
         assert.match(spec, new RegExp(`^%\\{_datadir\\}/icons/hicolor/${s}x${s}/apps/%\\{name\\}\\.png$`, 'm'));
