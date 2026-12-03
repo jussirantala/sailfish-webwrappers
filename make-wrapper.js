@@ -19,6 +19,8 @@
 //   prefs       extra Gecko prefs { "name": value }, merged over DEFAULT_PREFS;
 //               set a default to null to leave the engine's own value
 //   zoom        page zoom, e.g. 1.25 for 125%                       (default 1)
+//   keepalive   minutes: while the app is in the background, reload the page this often
+//               so the site's idle logout timer restarts      (default off)
 //
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 'use strict';
@@ -93,6 +95,9 @@ for (const [k, v] of Object.entries(prefs)) {
 }
 const zoom = cfg.zoom === undefined ? 1 : cfg.zoom;
 if (typeof zoom !== 'number' || !(zoom >= 0.5 && zoom <= 3)) die('"zoom" must be a number between 0.5 and 3');
+const keepalive = cfg.keepalive === undefined ? 0 : cfg.keepalive;
+if (typeof keepalive !== 'number' || !(keepalive === 0 || (keepalive >= 1 && keepalive <= 720)))
+    die('"keepalive" must be a number of minutes between 1 and 720');
 const prefType = v => 'WebEngineSettings.' + (typeof v === 'boolean' ? 'BoolPref' : typeof v === 'number' ? 'IntPref' : 'StringPref');
 
 function write(p, s) { fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, s); }
@@ -149,7 +154,16 @@ WebViewPage {
     }
     function goHome() { webView.load(appWindow.homeUrl) }
     function reload() { webView.reload() }
-
+${keepalive ? `
+    // Keep-alive: the site logs you out after a while without activity. While the app is in
+    // the background, reload the page every ${keepalive} min so its session requests restart that timer.
+    Timer {
+        interval: ${keepalive} * 60 * 1000
+        repeat: true
+        running: Qt.application.state !== Qt.ApplicationActive
+        onTriggered: { console.log("[wrapper] keep-alive reload"); webView.reload() }
+    }
+` : ''}
     WebView {
         id: webView
         anchors.fill: parent

@@ -241,6 +241,13 @@ test('zoom scales the default pixel ratio', () => {
         /WebEngineSettings\.pixelRatio = defaultPixelRatio\(\) \* 1\.25\n/);
 });
 
+test('keepalive adds a background-only reload timer, and is absent by default', () => {
+    const page = generate(withConfig({ keepalive: 15 })).read('qml/pages/WebPage.qml');
+    assert.match(page, /interval: 15 \* 60 \* 1000/);
+    assert.match(page, /running: Qt\.application\.state !== Qt\.ApplicationActive/);
+    assert.ok(!generate(withConfig({})).read('qml/pages/WebPage.qml').includes('keep-alive'));
+});
+
 // ---- link routing ----
 
 test('isInternal keeps listed domains, subdomains and SSO pages inside the app', () => {
@@ -316,6 +323,8 @@ test('invalid values are rejected', () => {
     assertRejected(withConfig({ prefs: { a: 1.5 } }), /pref "a": Gecko float prefs are strings, write "1\.5"/);
     assertRejected(withConfig({ zoom: 0.4 }), /"zoom" must be a number between 0\.5 and 3/);
     assertRejected(withConfig({ zoom: 3.5 }), /"zoom" must be a number between 0\.5 and 3/);
+    assertRejected(withConfig({ keepalive: 0.5 }), /"keepalive" must be a number of minutes/);
+    assertRejected(withConfig({ keepalive: '15' }), /"keepalive" must be a number of minutes/);
     assertRejected(withConfig({ zoom: '1.25' }), /"zoom" must be a number between 0\.5 and 3/);
 });
 

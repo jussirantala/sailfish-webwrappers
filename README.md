@@ -80,6 +80,7 @@ Optional keys:
 | `sandbox` | `false` to run without Sailjail. |
 | `prefs` | Extra Gecko prefs, e.g. `{"media.autoplay.default": 5}`. Merged over the built-in defaults (see below); set one to `null` to keep the engine's own value. Float prefs are written as strings. |
 | `zoom` | Page zoom, e.g. `1.25` for 125% (default `1`). Scales the whole page, like browser zoom. |
+| `keepalive` | Minutes (1 to 720). While the app is in the background, reload the page this often, so a site's idle logout timer restarts. Off by default. It only runs while the app is running, and it can't beat a fixed session limit. |
 
 If your sign-in goes through another domain (company SSO, Okta, ...), add it to `domains`,
 otherwise the login page opens in the browser.
