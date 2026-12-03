@@ -1,0 +1,64 @@
+# Enforces Conventional Commits (https://www.conventionalcommits.org/) on every new
+# non-merge commit pushed to main or proposed in a pull request, checked by commitlint
+# with @commitlint/config-conventional (commitlint.config.js).
+# The pull request title is checked separately in pr-title.yml.
+name: Commit lint
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  commits:
+    name: commit-lint
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      # Installed next to commitlint.config.js: commitlint resolves `extends` from the
+      # config's directory, so `npx -p @commitlint/config-conventional` alone fails.
+      - name: Install commitlint
+        run: >-
+          npm install --no-save --no-package-lock --no-audit --no-fund
+          @commitlint/cli@19 @commitlint/config-conventional@19
+
+      - name: commitlint
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          PUSH_AFTER: ${{ github.sha }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ "$EVENT_NAME" = pull_request ]; then
+            set -- "$PR_BASE..$PR_HEAD"
+          elif [ -z "$PUSH_BEFORE" ] || [ "$PUSH_BEFORE" = 0000000000000000000000000000000000000000 ] \
+               || ! git cat-file -e "$PUSH_BEFORE^{commit}" 2>/dev/null; then
+            # First push of the branch or a force push: only the pushed head commit.
+            set -- -1 "$PUSH_AFTER"
+          else
+            set -- "$PUSH_BEFORE..$PUSH_AFTER"
+          fi
+          echo "Linting non-merge commits in: $*"
+          status=0
+          for commit in $(git rev-list --no-merges --reverse "$@"); do
+            echo "::group::$(git log -1 --format='%h %s' "$commit")"
+            if ! git log -1 --format=%B "$commit" \
+                | npx --no-install commitlint --verbose; then
+              echo "::error::Commit $commit does not follow Conventional Commits"
+              status=1
+            fi
+            echo "::endgroup::"
+          done
+          exit "$status"
