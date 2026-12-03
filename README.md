@@ -1,16 +1,18 @@
 # sailfish-webwrappers
 
-Turn a website into a Sailfish OS app. One small JSON file in, a native-looking
-QML app (launcher icon, cover with reload/home actions, Sailjail sandbox) out,
-packaged as a noarch RPM. No compiler needed: it runs on the phone itself with Node.js.
+Turn a website into a Sailfish OS app from one small JSON config.
+
+The generator writes a native-looking QML app (launcher icon, cover with reload/home actions,
+Sailjail sandbox) and packages it as a noarch RPM. No compiler needed: it runs on the phone
+itself with Node.js.
 
 The app is a full-screen [Sailfish WebView](https://github.com/sailfishos/sailfish-components-webview)
-(the Gecko engine the Sailfish browser uses) with its own cookie store, so you stay
-logged in and it stays separate from your browser.
+(the Gecko engine the Sailfish browser uses) with its own cookie store, so you stay logged in
+and it stays separate from your browser.
 
-> **Unofficial.** These are not affiliated with or endorsed by Instagram/Meta,
-> Interactive Brokers or anyone else. They only show the public website. Icons are plain
-> coloured circles, not the services' logos.
+Unofficial: these are not affiliated with or endorsed by Instagram/Meta, Interactive Brokers
+or anyone else. They only show the public website. Icons are plain coloured circles, not the
+services' logos.
 
 ## Examples
 
@@ -28,12 +30,22 @@ node make-wrapper.js examples/instafish.json --rpm
 sudo rpm -Uvh build/instafish/rpmbuild/RPMS/noarch/harbour-instafish-1.3.0-1.noarch.rpm
 ```
 
-Uninstall with `sudo rpm -e harbour-instafish`. The first launch asks you to allow
-the app's Sailjail permissions.
+Uninstall with `sudo rpm -e harbour-instafish`. The first launch asks you to allow the app's
+Sailjail permissions.
 
-Without `--rpm` you just get the app files in `build/<id>/` (QML, icons, desktop file and
-an RPM spec), e.g. to build the RPM elsewhere with
-`rpmbuild -bb --define "_sourcedir $PWD/build/instafish" build/instafish/rpm/harbour-instafish.spec`.
+Without `--rpm` you just get the app files in `build/<id>/` (QML, icons, desktop file and an
+RPM spec), e.g. to build the RPM elsewhere with:
+
+```sh
+rpmbuild -bb --define "_sourcedir $PWD/build/instafish" build/instafish/rpm/harbour-instafish.spec
+```
+
+Command line options:
+
+| Option | Meaning |
+|---|---|
+| `--out DIR` | Output directory (default `build/<id>`). |
+| `--rpm` | Also build the noarch RPM with `rpmbuild` (result in `DIR/rpmbuild/RPMS/noarch/`). |
 
 ## Make your own
 
@@ -48,6 +60,8 @@ an RPM spec), e.g. to build the RPM elsewhere with
 }
 ```
 
+Required keys:
+
 | Key | Meaning |
 |---|---|
 | `id` | Lowercase letters/digits. The app becomes `harbour-<id>`. |
@@ -55,6 +69,11 @@ an RPM spec), e.g. to build the RPM elsewhere with
 | `url` | Start page. |
 | `domains` | Sites (and their subdomains) that open inside the app. Links anywhere else open in the browser. Google, Apple and Microsoft sign-in pages are always allowed. |
 | `color` | Icon colour. |
+
+Optional keys:
+
+| Key | Meaning |
+|---|---|
 | `ua` | `"mobile"` (default), `"desktop"` or a full user-agent string. Some sites only work with one of them. |
 | `version`, `summary` | Package version (default `1.0.0`) and description. |
 | `permissions` | [Sailjail](https://docs.sailfishos.org/Develop/Apps/Sandboxing/) permissions. Default: `Internet`, `WebView`, `Audio`, `Pictures`, `Videos`, `Downloads`. Add e.g. `Camera`, `Microphone` if the site needs them. |
@@ -62,44 +81,78 @@ an RPM spec), e.g. to build the RPM elsewhere with
 | `prefs` | Extra Gecko prefs, e.g. `{"media.autoplay.default": 5}`. Merged over the built-in defaults (see below); set one to `null` to keep the engine's own value. Float prefs are written as strings. |
 | `zoom` | Page zoom, e.g. `1.25` for 125% (default `1`). Scales the whole page, like browser zoom. |
 
-If your sign-in goes through another domain (company SSO, Okta, …), add it to `domains`,
+If your sign-in goes through another domain (company SSO, Okta, ...), add it to `domains`,
 otherwise the login page opens in the browser.
 
 ## How it works
 
-`make-wrapper.js` writes a `WebViewPage` that loads the site with the chosen user agent,
-keeps listed domains inside the app and hands other links to the browser. A frame script
-injects [`common/polyfills.js`](common/polyfills.js) into every page before the site's own
-scripts run, filling in JavaScript features the engine lacks (currently `Intl.Segmenter`,
-which some chat apps need).
+`make-wrapper.js` writes a `WebViewPage` that loads the site with the chosen user agent, keeps
+listed domains inside the app and hands other links to the browser. A frame script injects
+[`common/polyfills.js`](common/polyfills.js) into every page before the site's own scripts run,
+filling in JavaScript features the engine lacks (currently `Intl.Segmenter`, which some chat
+apps need).
 
 ### Scrolling defaults
 
 Every wrapper sets Gecko prefs that the Sailfish engine ships with slow values:
 
-- `apz.content_response_timeout` = `100` (Sailfish: 600 ms). Before scrolling, Gecko asks the
-  page whether it wants to cancel the touch. On script-heavy sites the page's main thread is
-  busy, so the scroll froze for up to 0.6 s at touch-down.
-- `layout.css.touch_action.enabled` = `true` (Sailfish: off). Lets pages declare in CSS that
-  they don't block scrolling, so Gecko can skip that wait.
+| Pref | Wrapper | Sailfish | Why |
+|---|---|---|---|
+| `apz.content_response_timeout` | `100` | 600 ms | Before scrolling, Gecko asks the page whether it wants to cancel the touch. On script-heavy sites the page's main thread is busy, so the scroll froze for up to 0.6 s at touch-down. |
+| `layout.css.touch_action.enabled` | `true` | off | Lets pages declare in CSS that they don't block scrolling, so Gecko can skip that wait. |
+| `apz.y_skate_size_multiplier` / `apz.y_stationary_size_multiplier` | `3.0` | 1.5 / 1.8 | How far beyond the screen Gecko paints. With the small area, fast flings outran painting and showed black blocks; on Instagram, screenshots taken mid-fling went from up to fully black to at most a thin strip. |
 
-- `apz.y_skate_size_multiplier` / `apz.y_stationary_size_multiplier` = `3.0` (Sailfish: 1.5 /
-  1.8). How far beyond the screen Gecko paints. With the small area, fast flings outran
-  painting and showed black blocks; on Instagram, screenshots taken mid-fling went from up to
-  fully black to at most a thin strip.
-
-Measured on Instagram (90 Hz phone, scripted flings): new frames in the first half-second of
-a fling went from ~50% to ~86% of vsyncs, and the 0.5-0.6 s freezes at touch-down went away.
+Measured on Instagram (90 Hz phone, scripted flings): new frames in the first half-second of a
+fling went from ~50% to ~86% of vsyncs, and the 0.5-0.6 s freezes at touch-down went away.
 Drag (finger still down) is unchanged: touch moves still pass through the page's main thread.
 
 ## Limitations
 
-- Sailfish OS 5.x ships **Gecko 115** (Firefox ESR 115). The wrapper reports a newer Firefox
-  version, but sites that test for features can still refuse it, and more will over time.
-  Some sites show an end-of-support warning. Polyfills help only for missing
-  JavaScript APIs.
+- Sailfish OS 5.x ships Gecko 115 (Firefox ESR 115). The wrapper reports a newer Firefox
+  version, but sites that test for features can still refuse it, and more will over time. Some
+  sites show an end-of-support warning. Polyfills help only for missing JavaScript APIs.
 - No push notifications: the site only runs while the app is open.
 - Heavy desktop web apps are slow on a phone.
+
+## Development
+
+The tests use Node's built-in test runner (Node.js 22 or newer, no dependencies). They generate
+every example and a set of temporary configs and check the QML, frame script, icons, desktop
+file, spec and config validation, plus `common/polyfills.js`. The RPM test runs only when
+`rpmbuild` is installed.
+
+```sh
+node --test
+```
+
+## Contributing
+
+Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/):
+`<type>(<optional scope>): <summary>`. Types: `feat`, `fix`, `docs`, `test`, `refactor`, `perf`,
+`build`, `ci`, `chore`, `revert`. Add `!` after the type for a breaking change (see `AGENTS.md`).
+Body lines are at most 100 characters.
+
+Enable the local hooks once per clone:
+
+```sh
+git config core.hooksPath .githooks
+```
+
+`pre-commit` runs the tests and blocks a failing commit; `commit-msg` rejects a subject line that
+is not a Conventional Commit.
+
+CI checks on every pull request and on pushes to `main`:
+
+| Check | What |
+|---|---|
+| `lint` | actionlint over `.github/workflows`, `node --check` on the JavaScript |
+| `test` | `node --test` |
+| `commit-lint` | commitlint (`@commitlint/config-conventional`, `commitlint.config.js`) on each new non-merge commit |
+| `pr-title` | Pull request title is a Conventional Commit |
+
+On a pushed `v*` tag the `rpm` job builds the example RPMs after `lint` and `test` pass and
+attaches them to the GitHub release; it can also be run by hand from the Actions tab.
+Third-party actions are pinned by commit SHA.
 
 ## License
 
