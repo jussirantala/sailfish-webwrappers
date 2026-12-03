@@ -1,0 +1,14 @@
+#!/bin/sh
+# Runs the Node.js tests (node --test) and blocks the commit when they fail.
+# Install once per clone:  git config core.hooksPath .githooks
+# Tests run on the working tree, not only on the staged changes.
+# Skip in an emergency with:  git commit --no-verify
+cd "$(git rev-parse --show-toplevel)" || exit 1
+if ! command -v node >/dev/null 2>&1; then
+    echo "pre-commit: node not found, skipping the tests (CI runs them)" >&2
+    exit 0
+fi
+if ! node --test --test-reporter=dot; then
+    echo "pre-commit: tests failed, commit blocked." >&2
+    exit 1
+fi
