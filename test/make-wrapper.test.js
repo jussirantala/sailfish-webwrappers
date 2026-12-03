@@ -104,6 +104,17 @@ for (const name of EXAMPLES) {
     });
 }
 
+test('README package file names match the example versions', () => {
+    const readme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
+    const names = readme.match(/harbour-[a-z0-9]+-\d[\w.]*-1\.noarch\.rpm/g) || [];
+    assert.ok(names.length > 0);
+    for (const name of names) {
+        const [, id, version] = name.match(/^harbour-([a-z0-9]+)-(.+)-1\.noarch\.rpm$/);
+        const cfg = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples', id + '.json'), 'utf8'));
+        assert.equal(version, cfg.version || '1.0.0', name);
+    }
+});
+
 test('generated QML and frame script stay ES5-safe for Qt 5.6', () => {
     for (const name of EXAMPLES) {
         const r = generate(path.join(ROOT, 'examples', name));
