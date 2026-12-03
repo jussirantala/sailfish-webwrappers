@@ -317,6 +317,9 @@ test('command line: usage, --help and extra arguments', () => {
     r = makeWrapper(MINIMAL, ['a.json', 'b.json']);
     assert.equal(r.status, 1);
     assert.match(r.stderr, /unexpected argument: a\.json/);
+    r = makeWrapper(MINIMAL, ['--out']);
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /--out needs a directory/);
 });
 
 test('without --out the app goes to build/<id> under the current directory', () => {

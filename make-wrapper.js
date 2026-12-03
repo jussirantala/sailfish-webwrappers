@@ -54,7 +54,10 @@ const argv = process.argv.slice(2);
 let cfgPath = null, outArg = null, buildRpm = false;
 for (let i = 0; i < argv.length; i++) {
     if (argv[i] === '--rpm') buildRpm = true;
-    else if (argv[i] === '--out') outArg = argv[++i];
+    else if (argv[i] === '--out') {
+        outArg = argv[++i];
+        if (!outArg) die('--out needs a directory');
+    }
     else if (argv[i] === '-h' || argv[i] === '--help') { console.log('usage: make-wrapper.js <config.json> [--out DIR] [--rpm]'); process.exit(0); }
     else if (!cfgPath) cfgPath = argv[i];
     else die('unexpected argument: ' + argv[i]);
