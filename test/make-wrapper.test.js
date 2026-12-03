@@ -189,6 +189,13 @@ test('version, summary and permissions are used', () => {
     assert.match(r.read('harbour-mysite.desktop'), /^Permissions=Internet;Camera$/m);
 });
 
+test('% in the summary and url is escaped from RPM macro expansion', () => {
+    const spec = generate(withConfig({ summary: '100% %{name}', url: 'https://example.com/a%20b' }))
+        .read('rpm/harbour-mysite.spec');
+    assert.match(spec, /^Summary: +100%% %%\{name\}$/m);
+    assert.match(spec, /^100%% %%\{name\}\. Opens https:\/\/example\.com\/a%%20b in/m);
+});
+
 test('sandbox false disables Sailjail', () => {
     const desktop = generate(withConfig({ sandbox: false })).read('harbour-mysite.desktop');
     assert.match(desktop, /\[X-Sailjail\]\nSandboxing=Disabled\n$/);
@@ -346,12 +353,13 @@ const HAVE_RPMBUILD = spawnSync('rpmbuild', ['--version']).status === 0;
 test('--rpm builds a noarch RPM with the app files', { skip: !HAVE_RPMBUILD && 'rpmbuild not installed' }, () => {
     const dir = tmpDir();
     const cfgPath = path.join(dir, 'config.json');
-    fs.writeFileSync(cfgPath, JSON.stringify(withConfig({ version: '1.2.3' })));
+    fs.writeFileSync(cfgPath, JSON.stringify(withConfig({ version: '1.2.3', summary: '100% %{name}' })));
     const out = path.join(dir, 'out');
     const r = spawnSync(process.execPath, [SCRIPT, cfgPath, '--out', out, '--rpm'], { cwd: dir, encoding: 'utf8' });
     assert.equal(r.status, 0, r.stderr);
     const rpm = path.join(out, 'rpmbuild/RPMS/noarch/harbour-mysite-1.2.3-1.noarch.rpm');
     assert.ok(fs.existsSync(rpm), r.stdout);
+    assert.equal(spawnSync('rpm', ['-qp', '--qf', '%{SUMMARY}', rpm], { encoding: 'utf8' }).stdout, '100% %{name}');
     const files = spawnSync('rpm', ['-qlp', rpm], { encoding: 'utf8' }).stdout.trim().split('\n');
     for (const f of [
         '/usr/share/applications/harbour-mysite.desktop',
