@@ -20,6 +20,8 @@ services' logos.
 |---|---|---|
 | [`examples/instafish.json`](examples/instafish.json) | Instagram | Mobile site. Works well. |
 | [`examples/ibkrweb.json`](examples/ibkrweb.json) | Interactive Brokers | Client Portal, mobile site. Login works with IBKR Mobile approval. IBKR allows one session per username, so logging in here logs out other IBKR web/API sessions. |
+| [`examples/claudefish.json`](examples/claudefish.json) | Claude | Mobile site, 125% zoom, microphone allowed for voice input. |
+| [`examples/icloudfish.json`](examples/icloudfish.json) | iCloud | Mobile site (Mail, Photos, Drive, Notes, Find My). Apple sign-in not yet verified on Gecko 115; try `"ua": "desktop"` if it is refused. |
 
 ## Build and install (on the phone)
 
