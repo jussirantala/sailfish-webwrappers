@@ -1,0 +1,18 @@
+{
+    "id": "icloudfish",
+    "title": "iCloud (web)",
+    "url": "https://www.icloud.com/",
+    "ua": "mobile",
+    "domains": [
+        "icloud.com",
+        "apple.com",
+        "icloud-content.com",
+        "apple-cloudkit.com",
+        "cdn-apple.com",
+        "mzstatic.com",
+        "apple-mapkit.com"
+    ],
+    "color": "#3693F3",
+    "version": "1.0.0",
+    "summary": "iCloud.com (Mail, Photos, Drive, Notes, Find My) as a Sailfish app"
+}
