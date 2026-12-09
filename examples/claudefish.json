@@ -1,0 +1,23 @@
+{
+    "id": "claudefish",
+    "title": "Claude (web)",
+    "url": "https://claude.ai/",
+    "ua": "mobile",
+    "domains": [
+        "claude.ai",
+        "anthropic.com"
+    ],
+    "permissions": [
+        "Internet",
+        "WebView",
+        "Audio",
+        "Microphone",
+        "Pictures",
+        "Videos",
+        "Downloads"
+    ],
+    "color": "#C96442",
+    "version": "1.0.1",
+    "zoom": 1.25,
+    "summary": "Claude web interface in a Sailfish OS app"
+}
