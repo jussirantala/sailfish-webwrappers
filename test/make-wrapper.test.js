@@ -280,13 +280,75 @@ test('keepalive adds a background-only reload timer, and is absent by default', 
 
 // ---- link routing ----
 
+// Runs WebPage.qml's routeUrl() against a fake web view with a history list. redirects maps a
+// URL to [target, kind]: 'replace' (HTTP 302, no history entry) or 'push' (meta refresh / JS
+// redirect page, which stays in history and redirects again when you go back to it).
+function simulate(redirects, steps) {
+    const qml = generate(MINIMAL).read('qml/pages/WebPage.qml');
+    const isInternal = loadIsInternal(qml);
+    const body = qml.match(/ {4}function routeUrl\(u\) \{\n[\s\S]*?\n {4}\}\n/)[0];
+    let now = 0;
+    const opened = [], queue = [], history = [];
+    let idx = -1, events = 0;
+    const page = { lastExternal: '', lastExternalAt: 0, externalRepeats: 0, skipBack: false };
+    const show = () => {
+        const u = history[idx];
+        assert.ok(++events < 100, 'navigation loop');
+        routeUrl(u);
+        const r = redirects[u];
+        if (r && r[1] === 'push') queue.push(() => { if (history[idx] === u) go(r[0]); });
+    };
+    const go = (u) => {
+        while (redirects[u] && redirects[u][1] === 'replace') u = redirects[u][0];
+        history.splice(idx + 1, history.length, u);
+        idx = history.length - 1;
+        show();
+    };
+    const webView = {
+        get canGoBack() { return idx > 0; },
+        goBack() { idx--; queue.push(show); },
+        load(u) { queue.push(() => go(u)); },
+        stop() {},
+    };
+    const routeUrl = new Function('isInternal', 'page', 'webView', 'Qt', 'appWindow', 'Date', 'console',
+        body + 'return routeUrl;')(isInternal, page, webView, { openUrlExternally: u => opened.push(u) },
+        { homeUrl: MINIMAL.url }, { now: () => now }, { log() {} });
+    for (const step of steps) {
+        if (typeof step === 'number') now += step;
+        else go(step);
+        while (queue.length) queue.shift()();
+    }
+    return { opened, url: history[idx] };
+}
+
 test('same-window navigation to an outside site opens it in the browser and goes back', () => {
-    const page = generate(MINIMAL).read('qml/pages/WebPage.qml');
-    const handler = page.match(/ {8}onUrlChanged: \{\n[\s\S]*?\n {8}\}\n/);
-    assert.ok(handler, 'onUrlChanged handler missing');
-    assert.match(handler[0], /if \(page\.isInternal\(url\)\) return/);
-    assert.match(handler[0], /Qt\.openUrlExternally\(url\)/);
-    assert.match(handler[0], /if \(webView\.canGoBack\) webView\.goBack\(\)\n\s+else webView\.load\(appWindow\.homeUrl\)/);
+    const r = simulate({}, ['https://example.com/', 'https://drive.google.com/doc']);
+    assert.deepEqual(r.opened, ['https://drive.google.com/doc']);
+    assert.equal(r.url, 'https://example.com/');
+});
+
+test('an HTTP redirect to an outside site opens the browser once and goes back', () => {
+    const r = simulate({ 'https://example.com/go': ['https://other.org/', 'replace'] },
+        ['https://example.com/', 'https://example.com/go']);
+    assert.deepEqual(r.opened, ['https://other.org/']);
+    assert.equal(r.url, 'https://example.com/');
+});
+
+test('a redirect page in history does not open the browser over and over', () => {
+    const r = simulate({ 'https://l.example.com/x': ['https://other.org/', 'push'] },
+        ['https://example.com/', 'https://l.example.com/x']);
+    assert.deepEqual(r.opened, ['https://other.org/']);
+    assert.equal(r.url, 'https://example.com/');
+});
+
+test('a start page that redirects outside opens the browser once and stops', () => {
+    const r = simulate({ 'https://example.com/': ['https://other.org/', 'replace'] }, ['https://example.com/']);
+    assert.deepEqual(r.opened, ['https://other.org/']);
+});
+
+test('the same outside link opens again after the loop guard window', () => {
+    const r = simulate({}, ['https://example.com/', 'https://other.org/', 6000, 'https://other.org/']);
+    assert.deepEqual(r.opened, ['https://other.org/', 'https://other.org/']);
 });
 
 test('isInternal keeps listed domains, subdomains and SSO pages inside the app', () => {
