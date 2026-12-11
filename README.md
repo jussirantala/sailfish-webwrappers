@@ -30,7 +30,7 @@ Needs Node.js 18+ and `rpm-build` (`sudo pkcon install rpm-build`).
 
 ```sh
 node make-wrapper.js examples/instafish.json --rpm
-sudo rpm -Uvh build/instafish/rpmbuild/RPMS/noarch/harbour-instafish-1.3.0-1.noarch.rpm
+sudo rpm -Uvh build/instafish/rpmbuild/RPMS/noarch/harbour-instafish-1.3.1-1.noarch.rpm
 ```
 
 Uninstall with `sudo rpm -e harbour-instafish`. The first launch asks you to allow the app's
