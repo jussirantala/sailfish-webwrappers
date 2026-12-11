@@ -167,6 +167,43 @@ WebViewPage {
         else if (Screen.width >= 1080) r = Math.round(r)
         return r
     }
+    // Plain links and redirects in the same window: a page outside internalDomains opens in the
+    // browser, and the app goes back to where it was (onOpenUrlInNewWindow only sees
+    // target=_blank and window.open).
+    // Loop guard: the same outside URL again within 5 s means the page we went back to sends
+    // us out again (meta refresh or JS redirect page), or the start page redirects outside.
+    // Then don't open the browser again: step back past that page, or stop at the start page.
+    property string lastExternal: ""
+    property real lastExternalAt: 0
+    property int externalRepeats: 0
+    property bool skipBack: false
+    function routeUrl(u) {
+        if (isInternal(u)) {
+            if (page.skipBack) {
+                page.skipBack = false
+                if (webView.canGoBack) webView.goBack()
+            }
+            return
+        }
+        webView.stop()
+        var s = String(u), now = Date.now()
+        var again = s === page.lastExternal && now - page.lastExternalAt < 5000
+        page.lastExternal = s
+        page.lastExternalAt = now
+        page.externalRepeats = again ? page.externalRepeats + 1 : 0
+        if (!again) {
+            console.log("[wrapper] external, opening in the browser:", s)
+            Qt.openUrlExternally(u)
+            if (webView.canGoBack) webView.goBack()
+            else webView.load(appWindow.homeUrl)
+        } else if (webView.canGoBack && page.externalRepeats <= 2) {
+            console.log("[wrapper] redirected out again, going back past it:", s)
+            page.skipBack = true
+            webView.goBack()
+        } else {
+            console.log("[wrapper] redirect loop to", s, "- if it is the start page, add its domain to domains")
+        }
+    }
     function goHome() { webView.load(appWindow.homeUrl) }
     function reload() { webView.reload() }
 ${keepalive ? `
@@ -185,7 +222,10 @@ ${keepalive ? `
         httpUserAgent: page.userAgent
         url: appWindow.homeUrl
 
-        onUrlChanged: console.log("[wrapper] url:", url)
+        onUrlChanged: {
+            console.log("[wrapper] url:", url)
+            page.routeUrl(url)
+        }
         onLoadingChanged: console.log("[wrapper] loading:", loading, url)
         onTitleChanged: if (title) appWindow.pageTitle = title
         // target=_blank / window.open: keep site + login pages inside, send the rest to the browser
