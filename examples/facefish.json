@@ -1,0 +1,19 @@
+{
+    "id": "facefish",
+    "title": "Facebook (web)",
+    "url": "https://m.facebook.com/",
+    "ua": "mobile",
+    "domains": [
+        "facebook.com",
+        "fb.com",
+        "fb.me",
+        "fbcdn.net",
+        "fbsbx.com",
+        "facebook.net",
+        "messenger.com"
+    ],
+    "color": "#1877F2",
+    "zoom": 1.25,
+    "version": "1.0.0",
+    "summary": "Facebook mobile web site in a Sailfish OS app"
+}
