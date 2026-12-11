@@ -185,7 +185,17 @@ ${keepalive ? `
         httpUserAgent: page.userAgent
         url: appWindow.homeUrl
 
-        onUrlChanged: console.log("[wrapper] url:", url)
+        // Plain links and redirects in the same window: a page outside internalDomains opens in
+        // the browser, and the app goes back to where it was (onOpenUrlInNewWindow only sees
+        // target=_blank and window.open).
+        onUrlChanged: {
+            console.log("[wrapper] url:", url)
+            if (page.isInternal(url)) return
+            console.log("[wrapper] external, opening in the browser:", url)
+            Qt.openUrlExternally(url)
+            if (webView.canGoBack) webView.goBack()
+            else webView.load(appWindow.homeUrl)
+        }
         onLoadingChanged: console.log("[wrapper] loading:", loading, url)
         onTitleChanged: if (title) appWindow.pageTitle = title
         // target=_blank / window.open: keep site + login pages inside, send the rest to the browser

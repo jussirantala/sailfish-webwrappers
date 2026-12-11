@@ -280,6 +280,15 @@ test('keepalive adds a background-only reload timer, and is absent by default', 
 
 // ---- link routing ----
 
+test('same-window navigation to an outside site opens it in the browser and goes back', () => {
+    const page = generate(MINIMAL).read('qml/pages/WebPage.qml');
+    const handler = page.match(/ {8}onUrlChanged: \{\n[\s\S]*?\n {8}\}\n/);
+    assert.ok(handler, 'onUrlChanged handler missing');
+    assert.match(handler[0], /if \(page\.isInternal\(url\)\) return/);
+    assert.match(handler[0], /Qt\.openUrlExternally\(url\)/);
+    assert.match(handler[0], /if \(webView\.canGoBack\) webView\.goBack\(\)\n\s+else webView\.load\(appWindow\.homeUrl\)/);
+});
+
 test('isInternal keeps listed domains, subdomains and SSO pages inside the app', () => {
     const isInternal = loadIsInternal(generate(MINIMAL).read('qml/pages/WebPage.qml'));
     assert.equal(isInternal('https://example.com/a'), true);
