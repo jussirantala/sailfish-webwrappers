@@ -16,8 +16,10 @@
 //   summary     one-line package description
 //   permissions Sailjail permissions (default Internet, WebView, Audio, Pictures, Videos, Downloads)
 //   sandbox     false to run without Sailjail                      (default true)
-//   prefs       extra Gecko prefs { "name": value }, merged over DEFAULT_PREFS;
-//               set a default to null to leave the engine's own value
+//   theme       "dark" (default), "light" or "system": request the site's dark/light
+//               colour scheme (prefers-color-scheme). "system" leaves it to the engine
+//   prefs       extra Gecko prefs { "name": value }, merged over DEFAULT_PREFS and the
+//               theme prefs; set one to null to leave the engine's own value
 //   zoom        page zoom, e.g. 1.25 for 125%                       (default 1)
 //   keepalive   minutes: while the app is in the background, reload the page this often
 //               so the site's idle logout timer restarts      (default off)
@@ -48,6 +50,14 @@ const DEFAULT_PREFS = {
     'layout.css.touch_action.enabled': true,
     'apz.y_skate_size_multiplier': '3.0',
     'apz.y_stationary_size_multiplier': '3.0',
+};
+// Dark mode by default. content-override (0=dark, 1=light) decides what the site's prefers-color-scheme
+// media queries match; ui.systemUsesDarkTheme is the same request for Gecko's own chrome and
+// for sites that read it. Sites without a dark theme stay light either way.
+const THEME_PREFS = {
+    dark: { 'layout.css.prefers-color-scheme.content-override': 0, 'ui.systemUsesDarkTheme': 1 },
+    light: { 'layout.css.prefers-color-scheme.content-override': 1, 'ui.systemUsesDarkTheme': 0 },
+    system: {},
 };
 
 function die(msg) { console.error('make-wrapper: ' + msg); process.exit(1); }
@@ -85,9 +95,14 @@ const permissions = cfg.permissions || DEFAULT_PERMISSIONS;
 const oneLine = v => String(v).replace(/[\r\n]+/g, ' ');
 // RPM expands %name macros everywhere in a spec, so free text must write % as %%.
 const specText = v => oneLine(v).replace(/%/g, '%%');
+const theme = cfg.theme === undefined ? 'dark' : cfg.theme;
+if (!Object.prototype.hasOwnProperty.call(THEME_PREFS, theme))
+    die('"theme" must be "dark", "light" or "system"');
 if (cfg.prefs !== undefined && (typeof cfg.prefs !== 'object' || Array.isArray(cfg.prefs) || cfg.prefs === null))
     die('"prefs" must be an object of { "pref.name": value }');
-const prefs = Object.assign({}, DEFAULT_PREFS, cfg.prefs || {});
+// Theme prefs sit between the scrolling defaults and the user's prefs, so a user's "prefs"
+// still overrides them and can still remove one with null.
+const prefs = Object.assign({}, DEFAULT_PREFS, THEME_PREFS[theme], cfg.prefs || {});
 for (const [k, v] of Object.entries(prefs)) {
     if (v === null) delete prefs[k];
     else if (!['string', 'number', 'boolean'].includes(typeof v)) die('pref "' + k + '" must be a string, number or boolean');

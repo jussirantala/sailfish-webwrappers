@@ -158,6 +158,8 @@ test('default Gecko prefs are set with their types', () => {
         'WebEngineSettings.setPreference("layout.css.touch_action.enabled", true, WebEngineSettings.BoolPref)',
         'WebEngineSettings.setPreference("apz.y_skate_size_multiplier", "3.0", WebEngineSettings.StringPref)',
         'WebEngineSettings.setPreference("apz.y_stationary_size_multiplier", "3.0", WebEngineSettings.StringPref)',
+        'WebEngineSettings.setPreference("layout.css.prefers-color-scheme.content-override", 0, WebEngineSettings.IntPref)',
+        'WebEngineSettings.setPreference("ui.systemUsesDarkTheme", 1, WebEngineSettings.IntPref)',
     ]);
 });
 
@@ -184,6 +186,34 @@ test('frame script embeds common/polyfills.js', () => {
 });
 
 // ---- optional keys ----
+
+test('theme: dark is the default and sets both dark prefs', () => {
+    const page = generate(MINIMAL).read('qml/pages/WebPage.qml');
+    assert.ok(page.includes('setPreference("layout.css.prefers-color-scheme.content-override", 0, WebEngineSettings.IntPref)'));
+    assert.ok(page.includes('setPreference("ui.systemUsesDarkTheme", 1, WebEngineSettings.IntPref)'));
+});
+
+test('theme "light" sets the light values', () => {
+    const page = generate(withConfig({ theme: 'light' })).read('qml/pages/WebPage.qml');
+    assert.ok(page.includes('setPreference("layout.css.prefers-color-scheme.content-override", 1, WebEngineSettings.IntPref)'));
+    assert.ok(page.includes('setPreference("ui.systemUsesDarkTheme", 0, WebEngineSettings.IntPref)'));
+    assert.ok(!page.includes('content-override", 0'));
+});
+
+test('theme "system" sets neither theme pref', () => {
+    const page = generate(withConfig({ theme: 'system' })).read('qml/pages/WebPage.qml');
+    assert.ok(!page.includes('prefers-color-scheme'));
+    assert.ok(!page.includes('ui.systemUsesDarkTheme'));
+});
+
+test('prefs override the theme prefs', () => {
+    const page = generate(withConfig({ theme: 'light', prefs: {
+        'layout.css.prefers-color-scheme.content-override': 0,
+        'ui.systemUsesDarkTheme': null,
+    } })).read('qml/pages/WebPage.qml');
+    assert.ok(page.includes('setPreference("layout.css.prefers-color-scheme.content-override", 0, WebEngineSettings.IntPref)'));
+    assert.ok(!page.includes('ui.systemUsesDarkTheme'));
+});
 
 test('ua "desktop" and a custom user-agent string', () => {
     assert.match(generate(withConfig({ ua: 'desktop' })).read('qml/pages/WebPage.qml'),
@@ -321,6 +351,8 @@ test('invalid values are rejected', () => {
     assertRejected(withConfig({ prefs: null }), /"prefs" must be an object/);
     assertRejected(withConfig({ prefs: { a: {} } }), /pref "a" must be a string, number or boolean/);
     assertRejected(withConfig({ prefs: { a: 1.5 } }), /pref "a": Gecko float prefs are strings, write "1\.5"/);
+    assertRejected(withConfig({ theme: 'sepia' }), /"theme" must be "dark", "light" or "system"/);
+    assertRejected(withConfig({ theme: 1 }), /"theme" must be "dark", "light" or "system"/);
     assertRejected(withConfig({ zoom: 0.4 }), /"zoom" must be a number between 0\.5 and 3/);
     assertRejected(withConfig({ zoom: 3.5 }), /"zoom" must be a number between 0\.5 and 3/);
     assertRejected(withConfig({ keepalive: 0.5 }), /"keepalive" must be a number of minutes/);

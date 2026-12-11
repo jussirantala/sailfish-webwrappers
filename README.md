@@ -81,7 +81,8 @@ Optional keys:
 | `version`, `summary` | Package version (default `1.0.0`) and description. |
 | `permissions` | [Sailjail](https://docs.sailfishos.org/Develop/Apps/Sandboxing/) permissions. Default: `Internet`, `WebView`, `Audio`, `Pictures`, `Videos`, `Downloads`. Add e.g. `Camera`, `Microphone` if the site needs them. |
 | `sandbox` | `false` to run without Sailjail. |
-| `prefs` | Extra Gecko prefs, e.g. `{"media.autoplay.default": 5}`. Merged over the built-in defaults (see below); set one to `null` to keep the engine's own value. Float prefs are written as strings. |
+| `theme` | `"dark"` (default), `"light"` or `"system"`. Makes sites that support `prefers-color-scheme` show their dark (or light) theme. `"system"` leaves it to the engine. |
+| `prefs` | Extra Gecko prefs, e.g. `{"media.autoplay.default": 5}`. Merged over the built-in defaults and the `theme` prefs (see below); set one to `null` to keep the engine's own value. Float prefs are written as strings. |
 | `zoom` | Page zoom, e.g. `1.25` for 125% (default `1`). Scales the whole page, like browser zoom. |
 | `keepalive` | Minutes (1 to 720). While the app is in the background, reload the page this often, so a site's idle logout timer restarts. Off by default. It only runs while the app is running, and it can't beat a fixed session limit. |
 
@@ -95,6 +96,17 @@ listed domains inside the app and hands other links to the browser. A frame scri
 [`common/polyfills.js`](common/polyfills.js) into every page before the site's own scripts run,
 filling in JavaScript features the engine lacks (currently `Intl.Segmenter`, which some chat
 apps need).
+
+### Dark mode
+
+By default every wrapper (`"theme": "dark"`) asks Gecko for a dark colour scheme. Two prefs do this:
+
+| Pref | Value |
+|---|---|
+| `layout.css.prefers-color-scheme.content-override` | `0` (dark) | Makes the page's `prefers-color-scheme: dark` CSS match, so sites that ship a dark theme switch to it. |
+| `ui.systemUsesDarkTheme` | `1` | The same request for Gecko's own UI chrome and for sites that read it directly. |
+
+`"theme": "light"` sets the opposite values (`1` / `0`) to force a light theme; `"theme": "system"` sets neither and leaves the choice to the engine. Sites without a dark theme are unaffected and stay light either way. Both prefs are overridable through `prefs` (or removed with `null`), which is merged after them.
 
 ### Scrolling defaults
 
